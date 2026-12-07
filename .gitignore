@@ -45,3 +45,8 @@ npm-debug.log
 /teams.pokemonshowdown.com/js/
 /teams.pokemonshowdown.com/caches/
 /teams.pokemonshowdown.com/ads.txt
+
+dist-pages
+
+# This should be changed to have client point to your server url, and login point to the original.
+config/routes.json

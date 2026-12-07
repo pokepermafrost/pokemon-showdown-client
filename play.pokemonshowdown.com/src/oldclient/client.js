@@ -217,10 +217,7 @@ function toId() {
 		 * domain in order to have access to the correct cookies.
 		 */
 		getActionPHP: function () {
-			var ret = '/~~' + Config.server.id + '/action.php';
-			if (Config.testclient) {
-				ret = 'https://' + Config.routes.client + ret;
-			}
+			var ret = 'https://' + Config.routes.login + '/~~' + Config.server.id + '/action.php';
 			return (this.getActionPHP = function () {
 				return ret;
 			})();
@@ -311,6 +308,9 @@ function toId() {
 					// success!
 					self.set('registered', data.curuser);
 					self.finishRename(name, data.assertion);
+
+					Storage.prefs('user', name);
+					Storage.prefs('pass', password);
 				} else {
 					// wrong password
 					if (special === '@gmail') {
@@ -341,6 +341,13 @@ function toId() {
 				 * See `finishRename` above for a list of events this can emit.
 				 */
 				this.challstr = challstr;
+				this.loaded = true;
+				if (Storage.prefs('user') && Storage.prefs('pass')) {
+					this.passwordRename(Storage.prefs('user'), Storage.prefs('pass'));
+				} else {
+					app.topbar.updateUserbar();
+				}
+				/*
 				var self = this;
 				$.post(this.getActionPHP(), {
 					act: 'upkeep',
@@ -363,6 +370,7 @@ function toId() {
 					}
 					self.finishRename(data.username, data.assertion);
 				}), 'text');
+				*/
 			}
 		},
 		/**
@@ -373,6 +381,10 @@ function toId() {
 				act: 'logout',
 				userid: this.get('userid')
 			});
+
+			Storage.prefs('user', false);
+			Storage.prefs('pass', false);
+
 			app.send('/logout');
 			app.trigger('init:socketclosed', "You have been logged out and disconnected.<br /><br />If you wanted to change your name while staying connected, use the 'Change Name' button or the '/nick' command.", false);
 			app.socket.close();
@@ -2082,7 +2094,7 @@ function toId() {
 			if (room.id === this.fragment) this.updateTitle(room);
 		},
 		updateTitle: function (room) {
-			document.title = room.title ? room.title + " - Showdown!" : "Showdown!";
+			document.title = room.title ? room.title + " - Permafrost!" : "Permafrost!";
 		},
 		updateAutojoin: function () {
 			if (!Config.server.registered) return;
