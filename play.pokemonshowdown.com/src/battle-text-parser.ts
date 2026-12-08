@@ -1321,6 +1321,11 @@ export class BattleTextParser {
 				[pokemon, target] = [kwArgs.of, pokemon];
 				if (!pokemon) pokemon = target;
 			}
+			if (id === 'seefood') {
+				return this.render(this.template('activate', id), {
+					POKEMON: this.pokemon(pokemon),
+				});
+			}
 			if (!target) target = kwArgs.of || pokemon;
 
 			let line1 = this.maybeAbility(effect, pokemon);
