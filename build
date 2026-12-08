@@ -86,3 +86,4 @@ if (full) {
 execSync(`node ./build-tools/update` + full, options);
 
 execSync(`./build-tools/build-pages` + full, options);
+execSync(`./build-tools/build-permafrost-sprites` + full, options);

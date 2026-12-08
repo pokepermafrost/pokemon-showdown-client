@@ -1,0 +1,12 @@
+#!/bin/bash
+
+set -e
+
+spritesdir="play.pokemonshowdown.com/sprites"
+outdirs=("home" "home-centered" "gen5" "gen5-back");
+
+for outdir in "${outdirs[@]}"; do
+	mkdir -p "$spritesdir/$outdir"
+	cp $spritesdir/permafrost-placeholder/*.png $spritesdir/$outdir
+	cp $spritesdir/permafrost/*.png $spritesdir/$outdir
+done
