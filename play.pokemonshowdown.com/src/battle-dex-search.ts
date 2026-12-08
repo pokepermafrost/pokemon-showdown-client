@@ -1169,7 +1169,7 @@ class BattlePokemonSearch extends BattleTypedSearch<'pokemon'> {
 		}
 		let tierSet: SearchRow[] = table.tierSet;
 		let slices: { [k: string]: number } = table.formatSlices;
-		if (this.formatType?.includes('permafrost')) {
+		if (this.formatType?.includes('permafrost') || !this.formatType) {
 			// Do nothing, keep the order the build process puts it in.
 		} else if (
 			format === 'ubers' || format === 'uber' || format === 'ubersuu' ||
