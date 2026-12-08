@@ -2676,6 +2676,10 @@ export class BattleTooltips {
 			if (target ? target.isGrounded() : true) {
 				value.modify(0.5, 'Misty Terrain + grounded target');
 			}
+		} else if (this.battle.hasPseudoWeather('Dark Terrain') && moveType === 'Psychic') {
+			if (target ? target.isGrounded() : true) {
+				value.modify(0.5, 'Dark Terrain + grounded target');
+			}
 		} else if (
 			this.battle.hasPseudoWeather('Grassy Terrain') && ['earthquake', 'bulldoze', 'magnitude'].includes(move.id)
 		) {
@@ -2720,7 +2724,8 @@ export class BattleTooltips {
 			!this.battle.hasPseudoWeather('Electric Terrain') &&
 			!this.battle.hasPseudoWeather('Grassy Terrain') &&
 			!this.battle.hasPseudoWeather('Misty Terrain') &&
-			!this.battle.hasPseudoWeather('Psychic Terrain')
+			!this.battle.hasPseudoWeather('Psychic Terrain') &&
+			!this.battle.hasPseudoWeather('Dark Terrain')
 		) {
 			value.set(0, 'no Terrain');
 		}
