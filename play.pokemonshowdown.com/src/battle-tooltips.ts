@@ -1385,6 +1385,19 @@ export class BattleTooltips {
 				}
 			}
 		}
+		if (clientPokemon && ability === 'dogsled') {
+			let allyActive = clientPokemon.side.active;
+			if (allyActive.length > 1) {
+				for (const ally of allyActive) {
+					if (!ally || ally === clientPokemon || ally.fainted) continue;
+					let allyAbility = this.getAllyAbility(ally);
+					if (allyAbility !== 'Dogsled') continue;
+					if (this.battle.gen <= 4 && allyAbility === 'Dogsled') continue;
+					stats.spe = Math.floor(stats.spe * 1.5);
+					break;
+				}
+			}
+		}
 		if (item === 'assaultvest') {
 			stats.spd = Math.floor(stats.spd * 1.5);
 		}
