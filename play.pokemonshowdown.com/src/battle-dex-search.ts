@@ -674,7 +674,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 
 	protected formatType: 'doubles' | 'bdsp' | 'bdspdoubles' | 'rs' | 'frlg' | 'bw1' | 'letsgo' | 'metronome' | 'natdex' |
 		'nfe' | 'ssdlc1' | 'ssdlc1doubles' | 'predlc' | 'predlcdoubles' | 'svdlc1' | 'svdlc1doubles' | 'stadium' | 'lc' |
-		'champions' | 'championsdoubles' | 'natdexchampions' | null = null;
+		'champions' | 'championsdoubles' | 'natdexchampions' | 'permafrost' | 'permafrostdoubles' | null = null;
 	isDoubles = false;
 
 	/**
@@ -744,6 +744,18 @@ abstract class BattleTypedSearch<T extends SearchType> {
 			format = format.slice(9) as ID;
 			if (format.includes('doubles') || format.startsWith('vgc')) {
 				this.formatType = 'championsdoubles';
+				this.isDoubles = true;
+			}
+			// we don't have Champions tables for VGC/BSS yet, so we're using Ubers for now
+			// also makes it so we don't override formatType later
+			if (format.startsWith('vgc') || format.startsWith('bss')) format = 'ubers' as ID;
+		}
+		if (format.includes('permafrost')) {
+			this.formatType = 'permafrost';
+			this.dex = Dex.mod('permafrost' as ID);
+			format = format.slice(10) as ID;
+			if (format.includes('doubles') || format.startsWith('vgc')) {
+				this.formatType = 'permafrostdoubles';
 				this.isDoubles = true;
 			}
 			// we don't have Champions tables for VGC/BSS yet, so we're using Ubers for now
@@ -935,6 +947,8 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		case 'champions': return 'champions';
 		case 'championsdoubles': return 'championsdoubles';
 		case 'natdexchampions': return 'natdexchampions';
+		case 'permafrost': return 'permafrost';
+		case 'permafrostdoubles': return 'permafrostdoubles';
 		default: return `gen${gen}`;
 		}
 	}
@@ -1131,7 +1145,7 @@ class BattlePokemonSearch extends BattleTypedSearch<'pokemon'> {
 			this.formatType !== 'letsgo' && this.formatType !== 'bdspdoubles' &&
 			this.formatType !== 'ssdlc1doubles' && this.formatType !== 'predlcdoubles' &&
 			this.formatType !== 'svdlc1doubles' && !this.formatType?.includes('champions') &&
-			!this.formatType?.includes('natdex') &&
+			!this.formatType?.includes("permafrost") && !this.formatType?.includes('natdex') &&
 			(
 				format.includes('doubles') || format.includes('triples') ||
 				format === 'freeforall' || format.startsWith('ffa') ||

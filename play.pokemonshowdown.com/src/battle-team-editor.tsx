@@ -497,7 +497,7 @@ export class TeamEditorState extends PSModel {
 	defaultIVs(set: Dex.PokemonSet, noGuess = !!set.ivs): Record<Dex.StatName, number> {
 		const useIVs = this.gen > 2;
 		const defaultIVs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
-		if (this.format.isChampions) return defaultIVs;
+		if (this.format.isChampions || this.format.isPermafrost) return defaultIVs;
 		if (!useIVs) {
 			for (const stat of Dex.statNames) defaultIVs[stat] = 15;
 		}
@@ -651,12 +651,12 @@ export class TeamEditorState extends PSModel {
 
 		if (stat === 'hp') {
 			if (baseStat === 1) return 1;
-			if (this.format.isChampions) return Dex.getChampionsStat(stat, baseStat, ev, level);
+			if (this.format.isChampions || this.format.isPermafrost) return Dex.getChampionsStat(stat, baseStat, ev, level);
 			if (this.format.isLetsGo) return Math.trunc(Math.trunc(2 * baseStat + iv + 100) * level / 100 + 10) + ev;
 			return Math.trunc(Math.trunc(2 * baseStat + iv + Math.trunc(ev / 4) + 100) * level / 100 + 10);
 		}
 		let val = Math.trunc(Math.trunc(2 * baseStat + iv + Math.trunc(ev / 4)) * level / 100 + 5);
-		if (this.format.isChampions) {
+		if (this.format.isChampions || this.format.isPermafrost) {
 			val = Dex.getChampionsStat(stat, baseStat, ev, level);
 		} else if (this.format.isLetsGo) {
 			val = Math.trunc(Math.trunc(2 * baseStat + iv) * level / 100 + 5);
@@ -1801,7 +1801,7 @@ class TeamTextbox extends preact.Component<{
 			<span class="detailcell">
 				<label>{TL`Shiny`}</label>{set.shiny ? 'Yes' : '\u2014'}
 			</span>
-			{editor.gen === 9 && !editor.format.isChampions ? (
+			{editor.gen === 9 && !editor.format.isChampions && !editor.format.isPermafrost ? (
 				<span class="detailcell">
 					<label>{TL`Tera`}</label><PSIcon type={set.teraType || species.requiredTeraType || species.types[0]} />
 				</span>
@@ -2997,7 +2997,7 @@ class TeamEditorForm extends preact.Component<{
 										src={`${Dex.resourcePrefix}sprites/misc/shiny.png`} width={18} height={18} alt="Yes" style="margin-top: -2px"
 									/> : '\u2014'}
 								</span>}
-								{editor.gen === 9 && !editor.format.isChampions && <span class="detailcell">
+								{editor.gen === 9 && !editor.format.isChampions  && !editor.format.isPermafrost && <span class="detailcell">
 									<label>{TL`Tera`}</label> {}
 									<PSIcon type={set.teraType || species.requiredTeraType || species.types[0]} new={!editor.narrow} tera />
 								</span>}
@@ -3294,7 +3294,7 @@ class StatForm extends preact.Component<{
 		const hpIVdata = hpType && !editor.canHyperTrain(set) && editor.getHPIVs(hpType) || null;
 		const autoSpread = set.ivs && editor.defaultIVs(set, false);
 		const autoSpreadValue = autoSpread && Object.values(autoSpread).join('/');
-		if (editor.format.isChampions) return null;
+		if (editor.format.isChampions || editor.format.isPermafrost) return null;
 		if (!hpIVdata) {
 			return <select name="ivspread" class="select" onChange={this.changeIVSpread}>
 				<option value="" selected>{TL`IV spreads`}</option>
@@ -3396,6 +3396,10 @@ class StatForm extends preact.Component<{
 		if (format.startsWith('champions')) {
 			generation = 'champions';
 			format = format.slice(9);
+		}
+		if (format.startsWith('permafrost')) {
+			generation = 'permafrost';
+			format = format.slice(10);
 		}
 		if (format === 'battlespotdoubles') {
 			smogdexid += '/vgc15';
@@ -3581,13 +3585,13 @@ class StatForm extends preact.Component<{
 		}
 
 		if (target.type === 'range') {
-			const step = editor.format.isLetsGo || editor.format.isChampions ? 1 : 4;
+			const step = editor.format.isLetsGo || editor.format.isChampions || editor.format.isPermafrost ? 1 : 4;
 			const iv = editor.getIVs(set)[statID];
 			// while dragging, always round down, but other methods (e.g. pressing Right on a keyboard)
 			// should jump a whole step
 			if (this.draggingEVSlider !== target && value > previousValue) {
 				const previousStat = editor.getStat(statID, set, iv, previousValue);
-				const maxValue = editor.format.isChampions ? 32 : editor.format.isLetsGo ? 200 : 252;
+				const maxValue = editor.format.isChampions || editor.format.isPermafrost ? 32 : editor.format.isLetsGo ? 200 : 252;
 				while (value < maxValue && editor.getStat(statID, set, iv, value) === previousStat) {
 					value = Math.min(value + step, maxValue);
 				}
@@ -3748,7 +3752,7 @@ class StatForm extends preact.Component<{
 	maxEVs() {
 		const editor = this.props.editor;
 		const useCappedEVs = !editor.format.isLetsGo && editor.gen >= 3 && !editor.format.isChampions;
-		return editor.format.isChampions ? 66 : useCappedEVs ? 510 : Infinity;
+		return editor.format.isChampions || editor.format.isPermafrost ? 66 : useCappedEVs ? 510 : Infinity;
 	}
 	override render() {
 		const { editor, set } = this.props;
@@ -3757,9 +3761,9 @@ class StatForm extends preact.Component<{
 
 		const baseStats = species.baseStats;
 
-		const useEVs = !editor.format.isLetsGo && !editor.format.isChampions;
+		const useEVs = !editor.format.isLetsGo && !editor.format.isChampions && !editor.format.isPermafrost;
 		// const useAVs = editor.format.isLetsGo && team.format.endsWith('norestrictions');
-		const maxEV = editor.format.isChampions ? 32 : useEVs ? 252 : 200;
+		const maxEV = editor.format.isChampions || editor.format.isPermafrost ? 32 : useEVs ? 252 : 200;
 		const stepEV = useEVs ? 4 : 1;
 		const defaultEV = useEVs && editor.gen <= 2 && !set.evs ? maxEV : 0;
 		const useIVs = editor.gen > 2;
@@ -3778,7 +3782,7 @@ class StatForm extends preact.Component<{
 		if (maxEVs < 6 * 252) {
 			let totalEv = 0;
 			for (const ev of Object.values(set.evs || {})) totalEv += ev;
-			if (totalEv <= maxEVs && !editor.format.isChampions) {
+			if (totalEv <= maxEVs && !editor.format.isChampions && !editor.format.isPermafrost) {
 				remaining = (totalEv > (maxEVs - 2) ? 0 : (maxEVs - 2) - totalEv);
 			} else {
 				remaining = maxEVs - totalEv;
@@ -3798,7 +3802,7 @@ class StatForm extends preact.Component<{
 						<th class="setstatbar">{/* Stat bar */}</th>
 						<th>{editor.format.isLetsGo ? TL`AVs` : editor.format.isChampions ? TL`Points` : TL`EVs`}</th>
 						<th>{/* EV slider */}</th>
-						{!editor.format.isChampions && <th>{useIVs ? TL`IVs` : TL`DVs`}</th>}
+						{!editor.format.isChampions && !editor.format.isPermafrost && <th>{useIVs ? TL`IVs` : TL`DVs`}</th>}
 						<th>{/* Final stat */}</th>
 					</tr>
 					{stats.map(([statID, statName, stat]) => <tr>
@@ -3816,7 +3820,7 @@ class StatForm extends preact.Component<{
 							onPointerDown={this.startEVSliderDrag}
 							onInput={this.changeEV} onChange={this.changeEV}
 						/></td>
-						{!editor.format.isChampions && <td><input
+						{!editor.format.isChampions && !editor.format.isPermafrost && <td><input
 							name={`iv-${statID}`} min={0} max={useIVs ? 31 : 15} placeholder={`${defaultIVs[statID]}`}
 							style={narrow ? "width:22px" : "width:40px"} type={narrow ? 'text' : 'number'} inputMode="numeric"
 							class="textbox default-placeholder stat-input" onInput={this.changeIV}
@@ -3987,7 +3991,7 @@ class DetailsForm extends preact.Component<{
 					type="number" inputMode="numeric" min="1" max="100" step="1"
 					class="textbox inputform numform default-placeholder" style="width: 50px"
 					onInput={this.changeLevel} onChange={this.changeLevel}
-					disabled={editor.format.isChampions && editor.format.defaultLevel === 50}
+					disabled={(editor.format.isChampions || editor.format.isPermafrost) && editor.format.defaultLevel === 50}
 				/></label><small>(You probably want to change the team's levels by changing the format, not here)</small></p>
 				{editor.gen > 1 && (<>
 					<p><div class="label">{TL.label(TL`Shiny`)}<div class="labeled">
@@ -4061,7 +4065,7 @@ class DetailsForm extends preact.Component<{
 						))}
 					</select></label>
 				</p>}
-				{editor.gen === 9 && !editor.format.isChampions && <p>
+				{editor.gen === 9 && !editor.format.isChampions && !editor.format.isPermafrost && <p>
 					<label class="label" title={TL`Tera Type`}>
 						{TL.label(TL`Tera Type`)}{}
 						{species.requiredTeraType && editor.format.formeLegality === 'normal' ? (

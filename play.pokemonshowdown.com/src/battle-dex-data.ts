@@ -68,6 +68,7 @@ export class BattleFormat implements FormatData {
 	isNatDex: boolean;
 	isBDSP: boolean;
 	isChampions: boolean;
+	isPermafrost: boolean;
 	allowMultipleMegas: boolean;
 	formeLegality: 'normal' | 'hackmons' | 'custom' = 'normal';
 	abilityLegality: 'normal' | 'hackmons' = 'normal';
@@ -82,11 +83,13 @@ export class BattleFormat implements FormatData {
 		this.isNatDex = id.includes('nationaldex') || id.includes('natdex');
 		this.isBDSP = id.includes('bdsp');
 		this.isChampions = id.includes('champions');
+		this.isPermafrost = id.includes('permafrost');
 		this.allowMultipleMegas = id.includes('mega');
 		this.mod = `gen${this.gen}` as ID;
 		if (this.gen === 7 && this.isLetsGo) this.mod = 'gen7letsgo' as ID;
 		if (this.gen === 8 && this.isBDSP) this.mod = 'gen8bdsp' as ID;
 		if (this.gen === 9 && this.isChampions) this.mod = 'champions' as ID;
+		if (this.gen === 9 && this.isPermafrost) this.mod = 'permafrost' as ID;
 		if (id.includes('almostanyability') || id.includes('aaa')) this.abilityLegality = 'hackmons';
 		if (id.includes('hackmons') || id.includes('bh')) {
 			this.formeLegality = 'hackmons';
@@ -98,7 +101,7 @@ export class BattleFormat implements FormatData {
 		if (
 			id.includes('vgc') || id.includes('bss') || id.includes('ultrasinnohclassic') ||
 			id.includes('battlespot') || id.includes('battlestadium') || id.includes('battlefestival') ||
-			this.isLetsGo || (this.isChampions && !this.isNatDex)
+			this.isLetsGo || (this.isChampions || this.isPermafrost && !this.isNatDex)
 		) this.defaultLevel = 50;
 		if (id.includes('lc')) this.defaultLevel = 5;
 		if (data) Object.assign(this, data);

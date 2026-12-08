@@ -262,6 +262,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	const NATDEX = [9.1, 8.1];
 	// 68 = natdex champs
 	const CHAMPIONS = [9.67, 9.68, -9.67];
+	const PERMAFROST = [-9.77, 9.77];
 	const OTHER = [
 		9.9, 9.6, 9.411, 9.41, 9.401, 9.4, 9.33, 9.2, -9.4, -9.401,
 		8.6, 8.4, 8.2, -8.4, -8.6,
@@ -271,7 +272,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	];
 
 	// process.stdout.write("\n  ");
-	for (const genIdent of [...GENS, ...DOUBLES, ...VGC, ...NFE, ...STADIUM, ...OTHER, ...NATDEX, ...CHAMPIONS, ...LC]) {
+	// eslint-disable-next-line @stylistic/max-len
+	for (const genIdent of [...GENS, ...DOUBLES, ...VGC, ...NFE, ...STADIUM, ...OTHER, ...NATDEX, ...CHAMPIONS, ...PERMAFROST, ...LC]) {
 		const isLetsGo = (genIdent === 7.1);
 		const isBDSP = (genIdent === 8.6 || genIdent === -8.6);
 		const isMetBattle = ('' + genIdent).endsWith('.2');
@@ -288,6 +290,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const isSSB = genIdent === 9.6;
 		const isChampions = (genIdent === 9.67 || genIdent === -9.67);
 		const isNDChampions = genIdent === 9.68;
+		const isPermafrost = (genIdent === 9.77 || genIdent === -9.77);
 		const genNum = Math.floor(isDoubles ? -genIdent : genIdent);
 		const isBW1 = genIdent === 5.1;
 		const isRS = genIdent === 3.1;
@@ -305,6 +308,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (isRS) genStr += 'rs';
 			if (isFRLG) genStr += 'frlg';
 			if (isChampions || isNDChampions) genStr = 'champions';
+			if (isPermafrost) genStr = 'permafrost';
 			return genStr;
 		})();
 		// process.stdout.write("" + gen + (isDoubles ? " doubles" : "") + "... ");
@@ -446,7 +450,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					'aaa', 'bh', 'doubles', // natdex abbreviations
 					'tiershift', 'linked', 'pokebilitiesaaa',
 				])) {
-					const format = Dex.formats.get(`${gen}${isNatDex ? 'nationaldex' : isChampions ? 'champions' : ''}${meta}`);
+					// eslint-disable-next-line @stylistic/max-len
+					const format = Dex.formats.get(`${gen}${isNatDex ? 'nationaldex' : isChampions ? 'champions' : isPermafrost ? 'permafrost' : ''}${meta}`);
 					if (!format.exists) continue;
 					const ruleTable = Dex.formats.getRuleTable(format);
 					let banned = ruleTable.isBannedSpecies(species);
@@ -549,6 +554,14 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['natdexchampions'].metagameBans = metagameBans;
 			BattleTeambuilderTable['natdexchampions'].overrideTier = overrideTier;
 			BattleTeambuilderTable['natdexchampions'].formatSlices = formatSlices;
+		} else if (isPermafrost && !isDoubles) {
+			BattleTeambuilderTable['permafrost'] = {};
+			BattleTeambuilderTable['permafrost'].learnsets = {};
+			BattleTeambuilderTable['permafrost'].tiers = tiers;
+			BattleTeambuilderTable['permafrost'].items = items;
+			BattleTeambuilderTable['permafrost'].metagameBans = metagameBans;
+			BattleTeambuilderTable['permafrost'].overrideTier = overrideTier;
+			BattleTeambuilderTable['permafrost'].formatSlices = formatSlices;
 		} else if (isVGC) {
 			BattleTeambuilderTable[gen + 'vgc'] = {};
 			BattleTeambuilderTable[gen + 'vgc'].tiers = tiers;
@@ -965,6 +978,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (gens.indexOf(9) >= 0 && learnset[moveid].some(x => x === '9E')) learnsets[id][moveid] += 'e';
 		}
 	}
+	/*
 	const G2Learnsets = Dex.mod('gen2').data.Learnsets;
 	for (const id in G2Learnsets) {
 		const learnset = G2Learnsets[id].learnset;
@@ -1066,6 +1080,19 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			}
 		}
 	}
+	*/
+	const PermafrostLearnsets = Dex.mod('permafrost').data.Learnsets;
+	for (const id in PermafrostLearnsets) {
+		const species = Dex.mod('permafrost').species.get(id);
+		if (species.isNonstandard) continue;
+		const learnset = PermafrostLearnsets[id].learnset;
+		if (!learnset) continue;
+		BattleTeambuilderTable['permafrost'].learnsets[id] = {};
+		for (const moveid in learnset) {
+			BattleTeambuilderTable['permafrost'].learnsets[id][moveid] = '9a';
+		}
+	}
+	/*
 	const SSDLC1Learnsets = Dex.mod('gen8dlc1').data.Learnsets;
 	for (const id in SSDLC1Learnsets) {
 		const learnset = SSDLC1Learnsets[id].learnset;
@@ -1201,6 +1228,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			}
 		}
 	}
+	*/
 
 	// Client relevant data that should be overridden by past gens and mods
 	const overrideSpeciesKeys = [

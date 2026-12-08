@@ -1615,7 +1615,7 @@ export class BattleTooltips {
 			move = this.battle.dex.moves.get(moveName);
 			maxpp = (move.pp === 1 || move.noPPBoosts ? move.pp : move.pp * 8 / 5);
 			if (this.battle.gen < 3) maxpp = Math.min(61, maxpp);
-			if (this.battle.tier.includes('Champions')) {
+			if (this.battle.tier.includes('Champions') || this.battle.tier.includes('Permafrost')) {
 				let pp = move.pp > 20 ? 20 : move.pp;
 				maxpp = (pp === 1 || move.noPPBoosts) ? pp : (pp / 5 + 1) * 4;
 			}
@@ -1712,7 +1712,7 @@ export class BattleTooltips {
 			max = tr(tr(tr((2 * baseSpe + 31) * level / 100 + 5) * maxNatureMult) * tr((70 / 255 / 10 + 1) * 100) / 100);
 			if (tier.includes('No Restrictions')) max += 200;
 			else if (tier.includes('Random')) max += 20;
-		} else if (tier.includes('Champions')) {
+		} else if (tier.includes('Champions') || tier.includes('Permafrost')) {
 			ev0 = Dex.getChampionsStat('spe', baseSpe, 0, level);
 			ev84 = Dex.getChampionsStat('spe', baseSpe, 11, level);
 			ev252 = Dex.getChampionsStat('spe', baseSpe, 32, level);
@@ -2573,7 +2573,8 @@ export class BattleTooltips {
 			value.abilityModify(1.5, "Technician");
 		}
 		if (['psn', 'tox'].includes(pokemon.status) && move.category === 'Physical') {
-			value.abilityModify(this.battle.tier.includes('Champions') ? 2 : 1.5, "Toxic Boost");
+			// eslint-disable-next-line @stylistic/max-len
+			value.abilityModify(this.battle.tier.includes('Champions') || this.battle.tier.includes('Permafrost') ? 2 : 1.5, "Toxic Boost");
 		}
 		if (['Rock', 'Ground', 'Steel'].includes(moveType) && this.battle.weather === 'sandstorm') {
 			if (value.tryAbility("Sand Force")) value.weatherModify(1.3, "Sandstorm", "Sand Force");
@@ -3037,7 +3038,7 @@ export class BattleStatGuesser {
 			this.formatid.includes('metronomebattle') ||
 			this.formatid.endsWith('norestrictions')
 		);
-		this.useStatPoints = this.formatid.includes('champions');
+		this.useStatPoints = this.formatid.includes('champions') || this.formatid.includes('permafrost');
 		this.supportsEVs = !this.formatid.includes('letsgo') && !this.useStatPoints;
 		this.supportsAVs = !this.supportsEVs && this.formatid.endsWith('norestrictions');
 	}
@@ -3652,7 +3653,7 @@ export function BattleStatOptimizer(set: Dex.PokemonSet, formatid: ID) {
 		((formatid.endsWith('hackmons') || formatid.endsWith('bh')) && dex.gen !== 6) ||
 		formatid.includes('metronomebattle') || formatid.endsWith('norestrictions')
 	);
-	const useStatPoints = formatid.includes('champions');
+	const useStatPoints = formatid.includes('champions') || formatid.includes('permafrost');
 	const supportsEVs = !formatid.includes('letsgo') && !useStatPoints;
 	if (!(useStatPoints || supportsEVs) || ignoreEVLimits) return null;
 
