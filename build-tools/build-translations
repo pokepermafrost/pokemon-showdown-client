@@ -41,11 +41,18 @@ function addModText(Dex, text) {
 		for (const table of ['Moves', 'Abilities', 'Items']) {
 			for (const id in modData[table]) {
 				const { desc, shortDesc } = modData[table][id];
-				if (!desc && !shortDesc) continue;
-				text[table][id] = {
-					...text[table][id],
-					[mod]: { desc: desc || shortDesc, shortDesc: shortDesc || desc },
-				};
+				if (desc || shortDesc) {
+					text[table][id] = {
+						...text[table][id],
+						[mod]: { desc: desc || shortDesc, shortDesc: shortDesc || desc },
+					};
+				}
+				if (mod === 'permafrost' && !text[table][id]?.['permafrost'] && text[table][id]?.['champions']) {
+					text[table][id] = {
+						...text[table][id],
+						permafrost: text[table][id]['champions'],
+					};
+				}
 			}
 		}
 	}
