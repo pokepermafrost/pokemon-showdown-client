@@ -796,6 +796,8 @@ export const BattlePokemonIconIndexes: { [id: string]: number } = {
 	ramnarokradiant: 1560 + 79,
 	flox: 1560 + 80,
 	obliteryx: 1560 + 81,
+	scraptor: 1560 + 82,
+	mysteria: 1560 + 83,
 };
 
 export const BattlePokemonIconIndexesLeft: { [id: string]: number } = {
@@ -1590,7 +1592,7 @@ export class Ability implements Effect {
 
 	readonly rating: number;
 	readonly flags: AbilityFlags;
-	readonly isNonstandard: boolean;
+	readonly isNonstandard: string | null;
 
 	constructor(id: ID, name: string, data: any) {
 		if (!data || typeof data !== 'object') data = {};
@@ -1604,7 +1606,7 @@ export class Ability implements Effect {
 		this.desc = data.desc || data.shortDesc || '';
 		this.rating = data.rating || 1;
 		this.flags = data.flags || {};
-		this.isNonstandard = !!data.isNonstandard;
+		this.isNonstandard = data.isNonstandard || null;
 		if (!this.gen) {
 			if (this.num >= 234) {
 				this.gen = 8;

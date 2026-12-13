@@ -389,7 +389,9 @@ export class PSView extends preact.Component {
 	/** mode where the tabbar is scrolled rather than always being there */
 	static narrowMode = false;
 	static cssScrollSnap = false;
-	static useContentEditable = !this.isIOS && !this.isAndroid;
+	static useContentEditable() {
+		return PS.prefs.formattextboxes ?? (!this.isIOS && !this.isAndroid);
+	}
 	static verticalHeaderWidth = VERTICAL_HEADER_WIDTH;
 	static scrollFrame: HTMLDivElement | null = null;
 	static scrollListeners: (() => void)[] = [];
@@ -1731,7 +1733,7 @@ export class ReconnectTimer extends preact.Component {
 
 export function PSIcon(
 	props: { pokemon: string | Pokemon | ServerPokemon | Dex.PokemonSet | null } |
-		{ item: string | null } | { type: string, b?: boolean, new?: boolean, tera?: boolean } |
+		{ item: string | null } | { type: string, b?: boolean, new?: boolean, tera?: boolean, hideAlt?: boolean } |
 		{ category: string } | { gender: string }
 ) {
 	if ('pokemon' in props) {
@@ -1748,7 +1750,8 @@ export function PSIcon(
 		}
 		const sanitizedType = typeName.replace(/\?/g, '%3f');
 		return <img
-			src={`${Dex.resourcePrefix}sprites/types/${sanitizedType}.png`} alt={TL.type[typeName] || typeName}
+			src={`${Dex.resourcePrefix}sprites/types/${sanitizedType}.png`}
+			alt={props.hideAlt ? '' : TL.type[typeName] || typeName}
 			height="14" width="32" class={`pixelated${props.b ? ' b' : ''}`} style="vertical-align:middle"
 		/>;
 	}
