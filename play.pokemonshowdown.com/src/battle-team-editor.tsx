@@ -7,18 +7,18 @@
  */
 
 import preact from "../js/lib/preact";
-import { type Team, Config, PS } from "./client-main";
-import { Dex, type ModdedDex, toID, type ID, PSUtils, TL } from "./battle-dex";
-import { MiniEdit } from "./miniedit";
-import { BattleLog } from "./battle-log";
-import { Teams } from './battle-teams';
-import { DexSearch, type SearchRow, type SearchType } from "./battle-dex-search";
-import { PSSearchResults } from "./battle-searchresults";
-import { BattleNatures, type StatName } from "./battle-dex-data";
-import { BattleStatGuesser, BattleStatOptimizer, BattleTooltips } from "./battle-tooltips";
-import { PSModel, type PSSubscription } from "./client-core";
-import { Net, PSLoginServer } from "./client-connection";
-import { PSIcon, PSView } from "./panels";
+import { type Team, Config, PS } from "./client-main.ts";
+import { Dex, type ModdedDex, toID, type ID, PSUtils, TL } from "./battle-dex.ts";
+import { MiniEdit } from "./miniedit.ts";
+import { BattleLog } from "./battle-log.ts";
+import { Teams } from './battle-teams.ts';
+import { DexSearch, type SearchRow, type SearchType } from "./battle-dex-search.ts";
+import { PSSearchResults } from "./battle-searchresults.tsx";
+import { BattleNatures, type StatName } from "./battle-dex-data.ts";
+import { BattleStatGuesser, BattleStatOptimizer, BattleTooltips } from "./battle-tooltips.ts";
+import { PSModel, type PSSubscription } from "./client-core.ts";
+import { Net, PSLoginServer } from "./client-connection.ts";
+import { PSIcon, PSView } from "./panels.tsx";
 
 type InnerFocusType = 'pokemon' | 'ability' | 'item' | 'move' | 'stats' | 'details' | 'import';
 type TeamEditorMode = 'form' | 'import';
@@ -389,15 +389,13 @@ export class TeamEditorState extends PSModel {
 					teams.push(clipboardTeam.team);
 					clipboardTeam.team.folder = folder;
 				} else {
-					const team: Team = {
+					const team = PS.teams.create({
 						name: `${clipboardTeam.team.name} (copy)`,
 						format: clipboardTeam.team.format,
 						folder,
 						packedTeam: clipboardTeam.team.packedTeam,
 						isBox: clipboardTeam.team.isBox,
-						iconCache: null,
-						key: '',
-					};
+					});
 					teams.push(team);
 				}
 			} else {
@@ -408,15 +406,13 @@ export class TeamEditorState extends PSModel {
 		}
 		sets.push(...TeamEditorState.clipboard.otherSets || []);
 		if (sets.length) {
-			const team: Team = {
+			const team = PS.teams.create({
 				name: TL`Pasted team`,
 				format: Dex.modid,
 				folder,
 				packedTeam: Teams.pack(sets),
 				isBox: false,
-				iconCache: null,
-				key: '',
-			};
+			});
 			teams.push(team);
 		}
 

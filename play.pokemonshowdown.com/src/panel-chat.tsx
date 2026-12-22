@@ -6,19 +6,19 @@
  */
 
 import preact from "../js/lib/preact";
-import type { PSSubscription } from "./client-core";
-import { PS, PSRoom, type RoomOptions, type RoomID, type Team, Config } from "./client-main";
-import { PSView, PSPanelWrapper, PSRoomPanel, ReconnectTimer } from "./panels";
-import { TeamForm } from "./panel-mainmenu";
-import { BattleLog, eHTML } from "./battle-log";
-import type { Battle } from "./battle";
-import { MiniEdit } from "./miniedit";
-import { Dex, PSUtils, TL, toID, type ID } from "./battle-dex";
-import { BattleTextParser, type Args } from "./battle-text-parser";
-import { PSLoginServer } from "./client-connection";
-import type { BattleRoom } from "./panel-battle";
-import { BattleChoiceBuilder } from "./battle-choices";
-import { ChatTournament, TournamentBox } from "./panel-chat-tournament";
+import type { PSSubscription } from "./client-core.ts";
+import { PS, PSRoom, type RoomOptions, type RoomID, type Team, Config } from "./client-main.ts";
+import { PSView, PSPanelWrapper, PSRoomPanel, ReconnectTimer } from "./panels.tsx";
+import { TeamForm } from "./panel-mainmenu.tsx";
+import { BattleLog, eHTML } from "./battle-log.ts";
+import type { Battle } from "./battle.ts";
+import { MiniEdit } from "./miniedit.ts";
+import { Dex, PSUtils, TL, toID, type ID } from "./battle-dex.ts";
+import { BattleTextParser, type Args } from "./battle-text-parser.ts";
+import { PSLoginServer } from "./client-connection.ts";
+import type { BattleRoom } from "./panel-battle.tsx";
+import { BattleChoiceBuilder } from "./battle-choices.ts";
+import { ChatTournament, TournamentBox } from "./panel-chat-tournament.tsx";
 
 declare const formatText: any; // from js/server/chat-formatter.js
 
@@ -37,7 +37,6 @@ export class ChatRoom extends PSRoom {
 	/** not equal to onlineUsers.length because guests exist */
 	userCount = 0;
 	onlineUsers: [ID, string][] = [];
-	override connectMode: PSRoom['connectMode'] = 'normal';
 
 	// PM-only properties
 	pmTarget: string | null = null;
@@ -63,25 +62,16 @@ export class ChatRoom extends PSRoom {
 
 	constructor(options: RoomOptions) {
 		super(options);
-		if (options.connectMode !== undefined) this.connectMode = options.connectMode;
 		if (options.args?.pmTarget) this.pmTarget = options.args.pmTarget as string;
 		if (options.args?.challengeMenuOpen) this.challengeMenuOpen = true;
 		if (options.args?.initialSlash) this.initialSlash = true;
 		this.updateTarget(this.pmTarget);
-		this.connect();
-	}
-	override connect() {
-		if (!this.connected && (
-			this.connectMode === 'normal' || this.connectMode === 'pending-reconnect' ||
-			this.connectMode === 'pending-login'
-		)) {
-			if (this.pmTarget === null) {
-				PS.send(`/join ${this.id}`);
-				this.connected = 'pending';
-			} else {
-				this.connectMode = null;
-			}
+		if (this.pmTarget !== null) {
+			this.connectMode = null;
+		} else if (options.connectMode === undefined) {
+			this.connectMode = 'pending-init';
 		}
+		this.connect();
 	}
 	override interruptClose(explicit?: boolean, elem?: HTMLElement | null): string | boolean {
 		if (this.type === 'chat' && this.connected === true && PS.prefs.leavePopupRoom && !explicit) {
@@ -924,7 +914,13 @@ export class CopyableURLBox extends preact.Component<{ url: string }> {
 interface UserAutoCompleteCandidate {
 	type: "user";
 	userid: string;
+	name: string;
+	/** 0 = current room, 1 = visible room, 2 = any room */
+	roomPriority: number;
+	/** where the match starts, lower = longer match */
 	prefixIndex: number;
+	/** who spoke most recently, lower = more recent */
+	activityRank: number;
 }
 
 interface CmdAutoCompleteCandidate {
@@ -1135,13 +1131,49 @@ export class ChatTextEntry extends preact.Component<{
 		}
 		return false;
 	}
+	getUserCompletions(match1: RegExpExecArray | null, match2: RegExpExecArray | null) {
+		const matches: Record<string, UserAutoCompleteCandidate> = Object.create(null);
+		const normalize = (text: string) => text.replace(/[^A-Za-z0-9 ]+/g, '').toLowerCase();
+		const idPrefix = match1 ? toID(match1[2]) : '';
+		const spacePrefix = match2 ? normalize(match2[2]) : '';
+		const addUsers = (room: ChatRoom, roomPriority: number) => {
+			for (const userid in room.users) {
+				const existing = matches[userid];
+				if (existing && existing.roomPriority <= roomPriority) continue;
+				const name = room.users[userid];
+				let prefixIndex: number;
+				if (match2 && spacePrefix && normalize(name.slice(1)).startsWith(spacePrefix)) {
+					prefixIndex = match2[1].length;
+				} else if (match1 && idPrefix && userid.startsWith(idPrefix)) {
+					prefixIndex = match1[1].length;
+				} else {
+					continue;
+				}
+				const index = room.userActivity.indexOf(userid as ID);
+				const activityRank = index < 0 ? Infinity : room.userActivity.length - index;
+				matches[userid] = { type: "user", userid, name, roomPriority, activityRank, prefixIndex };
+			}
+		};
+
+		const room = this.props.room;
+		addUsers(room, 0);
+		if (room.type === 'chat') {
+			for (const id in PS.rooms) {
+				const chat = PS.rooms[id] as ChatRoom;
+				if (chat?.type !== 'chat' || chat.pmTarget || chat === room) continue;
+				addUsers(chat, PS.isVisible(chat) ? 1 : 2);
+			}
+		}
+		return PSUtils.sortBy(Object.values(matches), user => (
+			[user.roomPriority, user.prefixIndex, user.activityRank, user.userid]
+		));
+	}
 	// TODO - add support for commands tabcomplete
 	handleTabComplete(reverse: boolean): boolean {
 		// Don't tab complete at the start of the text box.
 		let { value, start, end } = this.getSelection();
 		if (start !== end || end === 0) return false;
 
-		const users = this.props.room.users;
 		let prefix = value.slice(0, end);
 		if (prefix === this.tabComplete?.cursor) {
 			// The user is cycling through the candidate names.
@@ -1171,37 +1203,6 @@ export class ChatTextEntry extends preact.Component<{
 			const match2 = /^([\s\S!/]*?)([A-Za-z0-9][^, \n]* [^, ]*)$/.exec(prefix);
 			if (!match1 && !match2) return true;
 
-			const candidates: AutoCompleteCandidate[] = [];
-			const idprefix = (match1 ? toID(match1[2]) : '');
-			let spaceprefix = (match2 ? match2[2].replace(/[^A-Za-z0-9 ]+/g, '').toLowerCase() : '');
-			if (match2 && (match2[0] === '/' || match2[0] === '!')) spaceprefix = '';
-			for (const userid in users) {
-				if (spaceprefix && users[userid].slice(1).replace(/[^A-Za-z0-9 ]+/g, '')
-					.toLowerCase()
-					.startsWith(spaceprefix)) {
-					if (match2) candidates.push({ type: "user", userid, prefixIndex: match2[1].length });
-				} else if (idprefix && userid.startsWith(idprefix)) {
-					if (match1) candidates.push({ type: "user", userid, prefixIndex: match1[1].length });
-				}
-			}
-			// Sort by most recent to speak in the chat, or, in the case of a tie,
-			// in alphabetical order.
-			const userActivity = this.props.room.userActivity;
-			candidates.sort((a, b) => {
-				// command autocomplete options aren't added until after the user autocomplete options are sorted.
-				if (a.type !== "user" || b.type !== "user") return 0;
-				if (a.prefixIndex !== b.prefixIndex) {
-					// shorter prefix length comes first
-					return a.prefixIndex - b.prefixIndex;
-				}
-				const aIndex = userActivity?.indexOf(a.userid as ID) ?? -1;
-				const bIndex = userActivity?.indexOf(b.userid as ID) ?? -1;
-				if (aIndex !== bIndex) {
-					return bIndex - aIndex; // -1 is fortunately already in the correct order
-				}
-				return (a.userid < b.userid) ? -1 : 1; // alphabetical order
-			});
-
 			const currentLine = prefix.substring(prefix.lastIndexOf('\n') + 1);
 			const isCommandWord = (word: string) => (word.startsWith('/') && !word.startsWith('//')) || word.startsWith('!');
 			const currentWord = currentLine.substring(currentLine.lastIndexOf(' ') + 1);
@@ -1226,6 +1227,7 @@ export class ChatTextEntry extends preact.Component<{
 				return true;
 			}
 
+			const candidates = this.getUserCompletions(match1, match2);
 			if (!candidates.length) {
 				this.tabComplete = null;
 				return true;
@@ -1240,10 +1242,7 @@ export class ChatTextEntry extends preact.Component<{
 		// Substitute in the tab-completed name
 		const candidate = this.tabComplete.candidates[this.tabComplete.candidateIndex];
 		if (candidate.type === "user") {
-			let name = users[candidate.userid];
-			if (!name) return true;
-
-			name = Dex.getShortName(name.slice(1)); // Remove rank and busy characters
+			const name = Dex.getShortName(candidate.name.slice(1)); // Remove rank and busy characters
 			const cursor = this.tabComplete.prefix.slice(0, candidate.prefixIndex) + name;
 			this.setValue(cursor + value.slice(end), cursor.length);
 			this.tabComplete.cursor = cursor;
@@ -1402,9 +1401,10 @@ class ChatPanel extends PSRoomPanel<ChatRoom> {
 	acceptChallenge = (e: Event, format: string, team?: Team) => {
 		const room = this.props.room;
 		const packedTeam = team ? team.packedTeam : '';
+		const privacy = PS.mainmenu.adjustPrivacy();
 		if (!room.pmTarget) throw new Error("Not a PM room");
 		PS.send(`/utm ${packedTeam}`);
-		this.props.room.send(`/accept`);
+		PS.send(`${privacy}/accept ${room.pmTarget}`);
 		room.teamSent = format || '-';
 		room.update(null);
 	};
@@ -1603,6 +1603,7 @@ export class ChatLog extends preact.Component<{
 			room.log.className = elem.className;
 			elem.onscroll = room.log.onScroll;
 			elem.onclick = room.log.onClick;
+			this.updateScroll();
 		}
 		if (!this.props.noSubscription) {
 			room.log ||= new BattleLog(elem, null, innerElem);

@@ -16,7 +16,39 @@
 
 /** @jsx preact.h */
 import preact from '../js/lib/preact';
-import { PSModel } from './client-core';
+
+export class PSSubscription {
+	observable: PSModel;
+	listener: () => void;
+	constructor(observable: PSModel, listener: () => void) {
+		this.observable = observable;
+		this.listener = listener;
+	}
+	unsubscribe() {
+		const index = this.observable.subscriptions.indexOf(this);
+		if (index >= 0) this.observable.subscriptions.splice(index, 1);
+	}
+}
+
+/** Simplified version of client-core's PSModel for Teams and Replays. */
+export class PSModel {
+	subscriptions = [] as PSSubscription[];
+	subscribe(listener: () => void) {
+		const subscription = new PSSubscription(this, listener);
+		this.subscriptions.push(subscription);
+		return subscription;
+	}
+	subscribeAndRun(listener: () => void) {
+		const subscription = this.subscribe(listener);
+		subscription.listener();
+		return subscription;
+	}
+	update() {
+		for (const subscription of this.subscriptions) {
+			subscription.listener();
+		}
+	}
+}
 
 export type PaneRoute = { left: string, right?: undefined } | { left?: undefined, right: string };
 
@@ -87,12 +119,10 @@ export abstract class StickyPaneRouter extends PSModel {
 		const url = new URL(location.href);
 		if (!this.hashRoutes) url.hash = '';
 		const route = this.route(url);
-		if (!route) {
-			location.replace('/404.html');
-			return;
-		}
 		const state = history.state;
-		if (Array.isArray(state)) {
+		if (!route) {
+			this.setLocations(null, null, false);
+		} else if (Array.isArray(state)) {
 			this.setLocations(state[0], state[1], true);
 		} else {
 			this.setLocations(route.left ?? state?.leftLoc ?? null, route.right ?? null, true);
@@ -243,6 +273,12 @@ export class StickyPanes extends preact.Component<{
 	override render() {
 		const { router, children } = this.props;
 		if (!router) return <div class={this.props.class}>{children}</div>;
+		if (router.leftLoc === null && router.rightLoc === null) {
+			return <section class="section">
+				<h1>Not Found</h1>
+				<p>We don't recognize this URL.</p>
+			</section>;
+		}
 		const className = this.props.class ? this.props.class + ' sticky-panes' : 'sticky-panes';
 		if (!router.isSplit()) return <div class={className}>{children}</div>;
 		const [left, right] = router.splitMinWidths();
